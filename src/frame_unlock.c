@@ -49,6 +49,18 @@ extern uint32_t g_shadowtower_cycle_carry;
  * then clears (0x8002181C, 0x800218D8). */
 #define FLASH_STATE 0x8017BD66u
 #define FLASH_STATE_BYTES 16u
+/* Fourth entity pool: steps a shared counter and each entry's animation frame on every draw. */
+#define ANIMATED_POOL 0x800255F0u
+#define ANIMATED_POOL_RETURN 0x80026D64u
+#define ANIMATED_POOL_COUNTER 0x8015C488u
+#define ANIMATED_POOL_FRAMES 0x8018E31Fu /* u8 per entry */
+#define ANIMATED_POOL_ENTRIES 128u
+#define ANIMATED_POOL_STRIDE 0x18u
+/* Full-screen transition: steps once per draw and switches state after 16 steps. */
+#define TRANSITION 0x80028784u
+#define TRANSITION_RETURN 0x80026D90u
+#define TRANSITION_STATE 0x8017BEA6u
+#define TRANSITION_STATE_BYTES 4u
 #define VBLANK_FLAG 0x8008820Cu    /* set by the root-counter callback, cleared by FRAME_WAIT */
 #define LOOP_FLAG 0x80199144u      /* u8 the main loop clears in a delay slot every iteration */
 #define AREA_LOADING 0x801B5920u   /* s16: nonzero while an area loads */
@@ -78,9 +90,6 @@ extern uint32_t g_shadowtower_cycle_carry;
 #define WATCHDOG_MISSES 3u
 /* Host lag past which the guest and wall clocks are re-anchored (a stall or a save-state load). */
 #define REANCHOR_SECONDS 0.25
-
-/* Gameplay image words that every override's fingerprint shares. */
-#define GAMEPLAY_WORDS SHADOWTOWER_GAMEPLAY_WORDS
 
 typedef struct Gate {
     const char *id;
@@ -440,6 +449,34 @@ static void render(struct CPUState *cpu) {
     if (!tick) psx_mod_write_byte(RENDER_COUNTER, counter);
 }
 
+/* Frames between ticks draw the pool without stepping its animation. */
+static void animated_pool(struct CPUState *cpu) {
+    if (!in_main_render || tick || cpu->gpr[31] != ANIMATED_POOL_RETURN) {
+        shadowtower_call_original(cpu, ANIMATED_POOL);
+        return;
+    }
+    const uint32_t counter = psx_mod_read_word(ANIMATED_POOL_COUNTER);
+    uint8_t frames[ANIMATED_POOL_ENTRIES];
+    for (uint32_t i = 0; i < ANIMATED_POOL_ENTRIES; ++i)
+        frames[i] = psx_mod_read_byte(ANIMATED_POOL_FRAMES + i * ANIMATED_POOL_STRIDE);
+    if (!shadowtower_call_original(cpu, ANIMATED_POOL)) return;
+    psx_mod_write_word(ANIMATED_POOL_COUNTER, counter);
+    for (uint32_t i = 0; i < ANIMATED_POOL_ENTRIES; ++i)
+        psx_mod_write_byte(ANIMATED_POOL_FRAMES + i * ANIMATED_POOL_STRIDE, frames[i]);
+}
+
+/* Frames between ticks draw the transition without stepping it. */
+static void transition(struct CPUState *cpu) {
+    if (!in_main_render || tick || cpu->gpr[31] != TRANSITION_RETURN) {
+        shadowtower_call_original(cpu, TRANSITION);
+        return;
+    }
+    uint8_t state[TRANSITION_STATE_BYTES];
+    read_bytes(TRANSITION_STATE, state, TRANSITION_STATE_BYTES);
+    if (!shadowtower_call_original(cpu, TRANSITION)) return;
+    write_bytes(TRANSITION_STATE, state, TRANSITION_STATE_BYTES);
+}
+
 static void texture_animation(struct CPUState *cpu) {
     if (in_main_render && cpu->gpr[31] == TEXTURE_ANIMATION_RETURN) {
         seen |= SEEN_TEXTURE_ANIMATION;
@@ -669,8 +706,7 @@ static void read_target_fps(void) {
 }
 
 static int register_all(void) {
-#define FINGERPRINT(address, first, second) \
-    (ShadowTowerCodeWord[]){GAMEPLAY_WORDS, {(address), (first)}, {(address) + 4u, (second)}}, 5
+#define FINGERPRINT SHADOWTOWER_GAMEPLAY_FINGERPRINT
     int ok = shadowtower_register_override("frame-unlock.loop-head", LOOP_HEAD,
                                            FINGERPRINT(LOOP_HEAD, 0x3C028009u, 0x24458200u), loop_head);
     ok &= shadowtower_register_override("frame-unlock.render", RENDER,
@@ -683,6 +719,10 @@ static int register_all(void) {
                                         FINGERPRINT(VSYNC, 0x3C028008u, 0x8C426A98u), vsync);
     ok &= shadowtower_register_override("frame-unlock.frame-wait", FRAME_WAIT,
                                         FINGERPRINT(FRAME_WAIT, 0x27BDFFE8u, 0x3C028009u), frame_wait);
+    ok &= shadowtower_register_override("frame-unlock.animated-pool", ANIMATED_POOL,
+                                        FINGERPRINT(ANIMATED_POOL, 0x27BDFF98u, 0xAFB10044u), animated_pool);
+    ok &= shadowtower_register_override("frame-unlock.transition", TRANSITION,
+                                        FINGERPRINT(TRANSITION, 0x27BDFFA8u, 0x3C028008u), transition);
     ok &= shadowtower_register_override("frame-unlock.draw-model", DRAW_MODEL,
                                         FINGERPRINT(DRAW_MODEL, 0x27BDFF30u, 0xAFB100ACu), draw_model);
     for (int i = 0; i < GATE_COUNT; ++i)
