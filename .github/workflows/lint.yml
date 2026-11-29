@@ -109,3 +109,5 @@ jobs:
             -isystem "$framework/runtime/include"
           clang-tidy --checks="$checks" --warnings-as-errors='*' tests/function_overrides_test.c -- \
             -std=c11 -Wall -Wextra -Werror -I "$stubs" -I src
+          clang-tidy --checks="$checks" --warnings-as-errors='*' tests/cheats_test.c src/cheats.c -- \
+            -std=c11 -Wall -Wextra -Werror -I src

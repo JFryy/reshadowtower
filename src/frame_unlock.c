@@ -4,6 +4,7 @@
 #include "frame_unlock.h"
 #include "frame_clock.h"
 #include "function_overrides.h"
+#include "gameplay_image.h"
 #include "modern_controls.h"
 #include "renderer_options.h"
 #include "settings_ranges.h"
@@ -79,7 +80,7 @@ extern uint32_t g_shadowtower_cycle_carry;
 #define REANCHOR_SECONDS 0.25
 
 /* Gameplay image words that every override's fingerprint shares. */
-#define GAMEPLAY_WORDS {0x80014BD4u, 0x0C00592Du}, {0x80014C48u, 0x0C009ABFu}, {0x80026D90u, 0x0C005DA0u}
+#define GAMEPLAY_WORDS SHADOWTOWER_GAMEPLAY_WORDS
 
 typedef struct Gate {
     const char *id;
