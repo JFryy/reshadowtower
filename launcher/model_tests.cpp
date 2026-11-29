@@ -65,6 +65,9 @@ int main() {
         require(environment[14].first == "SHADOWTOWER_TARGET_FPS" && environment[14].second == "90");
         require(environment[15].first == "SHADOWTOWER_SMOOTH_CAMERA" && environment[15].second == "0");
         require(environment[16].first == "SHADOWTOWER_SMOOTH_OBJECTS" && environment[16].second == "0");
+        require(environment[17].first == "SHADOWTOWER_CHEATS_FILE" && environment[17].second.empty());
+        require(launcher::gameEnvironment(s, "build-release/cheats_active.cht")[17].second ==
+                "build-release/cheats_active.cht");
         {
             auto unlocked = s;
             unlocked.vsync = true;

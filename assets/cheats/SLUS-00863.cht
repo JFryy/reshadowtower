@@ -1,0 +1,380 @@
+; Shadow Tower (USA) {SLUS-00863}: every published GameShark code for this release.
+; Nothing applies until it is ticked on the launcher's Cheats page.
+;
+; Codes from the libretro database, "Shadow Tower (USA) (GameShark).cht"
+; (https://github.com/libretro/libretro-database), licensed CC BY-SA 4.0
+; (https://creativecommons.org/licenses/by-sa/4.0/), and DuckStation's chtdb
+; (https://github.com/duckstation/chtdb), whose cheats remain their authors'.
+; The same codes are published on codetwink.com and almarsguides.com.
+; Adapted to the DuckStation format with groups, descriptions and value
+; choices; this file is shared under CC BY-SA 4.0.
+
+[Health and magic\Max HP]
+Type = Gameshark
+Activation = EndFrame
+80198F28 2AED
+
+[Health and magic\Infinite HP]
+Type = Gameshark
+Activation = EndFrame
+80198F2A 2AED
+
+[Health and magic\Max MP]
+Type = Gameshark
+Activation = EndFrame
+80198F2C 2AED
+
+[Health and magic\Infinite MP]
+Type = Gameshark
+Activation = EndFrame
+80198F2E 2AED
+
+[Health and magic\Infinite SP]
+Type = Gameshark
+Activation = EndFrame
+80198F30 2AED
+
+[Health and magic\Status Always Normal]
+Type = Gameshark
+Activation = EndFrame
+80198F54 0000
+
+[Equipment\Infinite Duration All Equipped Items]
+Type = Gameshark
+Activation = EndFrame
+Description = Equipped items keep their current durability. An item already at its last point can still break.
+8003D262 2400
+
+[Equipment\Max Weapon Attack]
+Type = Gameshark
+Activation = EndFrame
+80198F32 03E7
+80198F34 03E7
+
+[Equipment\Max Magic Attack Right]
+Type = Gameshark
+Activation = EndFrame
+80198F36 03E7
+
+[Equipment\Max Magic Attack Left]
+Type = Gameshark
+Activation = EndFrame
+80198F38 03E7
+
+[Equipment\Max Armor Defense]
+Type = Gameshark
+Activation = EndFrame
+80198F3A 03E7
+
+[Equipment\Max Magic Defense]
+Type = Gameshark
+Activation = EndFrame
+80198F3C 03E7
+
+[Equipment\Max Shield Defense]
+Type = Gameshark
+Activation = EndFrame
+80198F3E 03E7
+
+[Equipment\Max Shield Magic Defense]
+Type = Gameshark
+Activation = EndFrame
+80198F40 03E7
+
+[Equipment\Max Attack Speed]
+Type = Gameshark
+Activation = EndFrame
+80198F42 03E7
+
+[Equipment\Max Magic Speed]
+Type = Gameshark
+Activation = EndFrame
+80198F44 03E7
+
+[Equipment\Max Impact Resistance]
+Type = Gameshark
+Activation = EndFrame
+80198F46 03E7
+
+[Equipment\Max Status Recovery]
+Type = Gameshark
+Activation = EndFrame
+80198F48 03E7
+
+[Equipment\Equipped Items Weight Nothing]
+Type = Gameshark
+Activation = EndFrame
+80198F4A 0000
+
+[Equipment\Max Equipped Items Weight Allowed]
+Type = Gameshark
+Activation = EndFrame
+80198F4C 1200
+
+[Attributes\Max Strength]
+Type = Gameshark
+Activation = EndFrame
+80198F8A 03E7
+80198FC2 03E7
+
+[Attributes\Max Speed]
+Type = Gameshark
+Activation = EndFrame
+80198F8C 03E7
+80198FC4 03E7
+
+[Attributes\Max Defense]
+Type = Gameshark
+Activation = EndFrame
+80198F8E 03E7
+80198FC6 03E7
+
+[Attributes\Max Balance]
+Type = Gameshark
+Activation = EndFrame
+80198F90 03E7
+80198FC8 03E7
+
+[Attributes\Max Slash]
+Type = Gameshark
+Activation = EndFrame
+80198F92 03E7
+80198FCA 03E7
+
+[Attributes\Max Smash]
+Type = Gameshark
+Activation = EndFrame
+80198F94 03E7
+80198FCC 03E7
+
+[Attributes\Max Pierce]
+Type = Gameshark
+Activation = EndFrame
+80198F96 03E7
+80198FCE 03E7
+
+[Attributes\Max Spirit]
+Type = Gameshark
+Activation = EndFrame
+80198F98 03E7
+80198FD0 03E7
+
+[Attributes\Max Focus]
+Type = Gameshark
+Activation = EndFrame
+80198F9A 03E7
+80198FD2 03E7
+
+[Attributes\Max Harmony]
+Type = Gameshark
+Activation = EndFrame
+80198F9C 03E7
+80198FD4 03E7
+
+[Attributes\Max Purity]
+Type = Gameshark
+Activation = EndFrame
+80198F9E 03E7
+80198FD6 03E7
+
+[Attributes\Max Particle]
+Type = Gameshark
+Activation = EndFrame
+80198FA0 03E7
+80198FD8 03E7
+
+[Attributes\Max Melting]
+Type = Gameshark
+Activation = EndFrame
+80198FA2 03E7
+80198FDA 03E7
+
+[Attributes\Max Soul]
+Type = Gameshark
+Activation = EndFrame
+80198FA4 03E7
+80198FDC 03E7
+
+; The slot codes write an inventory entry number, the index the game's item
+; table uses; the published codes leave it as 0???.
+[Equipped item slots\Right Hand]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F66 0???
+
+[Equipped item slots\Left Hand]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F80 0???
+
+[Equipped item slots\Helmet]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F70 0???
+
+[Equipped item slots\Armor]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F72 0???
+
+[Equipped item slots\Boots]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F74 0???
+
+[Equipped item slots\Amulet]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F6E 0???
+
+[Equipped item slots\Right Ring]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F60 0???
+
+[Equipped item slots\Left Ring]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F7A 0???
+
+[Equipped item slots\Right Bracelet]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F62 0???
+
+[Equipped item slots\Left Bracelet]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F7C 0???
+
+[Equipped item slots\Right Glove]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F64 0???
+
+[Equipped item slots\Left Glove]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F7E 0???
+
+[Equipped item slots\Right Magic]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F6C 0???
+
+[Equipped item slots\Left Magic]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F78 0???
+
+[Equipped item slots\Right Reserve]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F68 0???
+
+[Equipped item slots\Left Reserve]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F82 0???
+
+[Equipped item slots\Item 1]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F6A 0???
+
+[Equipped item slots\Item 2]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F86 0???
+
+[Equipped item slots\Item 3]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F76 0???
+
+[Equipped item slots\Item 4]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F88 0???
+
+[Equipped item slots\Item 5]
+Type = Gameshark
+Activation = EndFrame
+Description = Puts inventory entry N in this slot. A number with no item behind it can crash the game.
+OptionRange = 0:4095
+80198F84 0???
+
+[Inventory\Have All Items]
+Type = Gameshark
+Activation = EndFrame
+Description = As published: writes 99 to the 255 entries from 0x801C7590.
+5000FF02 0000
+801C7590 0063
+
+[Inventory\Have All Items In Bag]
+Type = Gameshark
+Activation = EndFrame
+Description = As published: writes 227 (0xE3) to the 255 entries from 0x801C7590.
+5000FF02 0000
+801C7590 00E3
+
+[Status menu\All 265 Items]
+Type = Gameshark
+Activation = EndFrame
+80198F50 0109
+
+[Status menu\All 630 Creatures]
+Type = Gameshark
+Activation = EndFrame
+80198F58 0276
+
+[Status menu\All 99 Cunes]
+Type = Gameshark
+Activation = EndFrame
+30198F4F 0063
+
+[Status menu\Time 0:00]
+Type = Gameshark
+Activation = EndFrame
+Description = Holds the play time at 0:00.
+80198F5C 0000

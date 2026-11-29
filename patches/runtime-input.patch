@@ -88,17 +88,21 @@
 -static void sdl_vblank_present(void) {
 +static void sdl_vblank_present_frame(void) {
      NetplayVblankEpilogue ep = sdl_vblank_present_body();
-@@ -7606,2 +7615,9 @@
+@@ -7606,2 +7615,13 @@
  
++/* Applies the player's cheats during gameplay (src/cheats_runtime.c). */
++extern "C" void shadowtower_cheats_vblank(void);
++
 +/* The frame-rate unlock presents at the game's buffer flip instead of each VBlank. */
 +static void sdl_vblank_present(void) {
++    shadowtower_cheats_vblank();
 +    if (!shadowtower_flip_owns_present()) sdl_vblank_present_frame();
 +}
 +
 +extern "C" void shadowtower_present_flip(void) { sdl_vblank_present_frame(); }
 +
  /* game.toml [netplay] + last TOC fingerprint — shared by launcher verify and
-@@ -12289,8 +12305,6 @@
+@@ -12289,8 +12309,6 @@
      bool ctrl_lock_device  = false; /* game.toml [controller] lock_device; true hides the Player controller cards entirely */
 -    /* Widescreen/View mode and Skip FMVs are mod-owned on PSX. Their legacy
 -     * game.toml offer flags remain parseable for old projects but deliberately
@@ -111,14 +115,14 @@
 +    constexpr bool ws_offered = true;
 +    constexpr bool ws_ultrawide_offered = true;
      constexpr bool frame_interpolation_offered = false;
-@@ -13059,2 +13073,6 @@
+@@ -13059,2 +13077,6 @@
       * PSX_FRAME_INTERPOLATION=0/1; PSX_FRAME_INTERPOLATION_FPS=0|90+. */
 +    /* The standalone launcher validates and persists this title preference. */
 +    if (const char *volume = std::getenv("SHADOWTOWER_VOLUME"))
 +        host_volume_set(std::atoi(volume));
 +
      if (const char *e = std::getenv("PSX_LOW_LATENCY_INPUT")) g_low_latency_input = atoi(e) ? 1 : 0;
-@@ -14453,3 +14471,3 @@
+@@ -14453,3 +14475,3 @@
      if (g_video_scale < 1) g_video_scale = 1;
 -    if (g_video_scale > SW_MAX_INTERNAL_SCALE) g_video_scale = SW_MAX_INTERNAL_SCALE;
 +    if (g_video_scale > SHADOWTOWER_MAX_INTERNAL_SCALE) g_video_scale = SHADOWTOWER_MAX_INTERNAL_SCALE;
