@@ -46,7 +46,7 @@ PROJECT_FILES = (
     "tools/release_common.py", "tools/launcher_backend.py",
     "cmake/adapters.cmake",
     "packaging/windows/CMakeLists.txt", "packaging/windows/launcher.c",
-    "assets/setup/boxart.tga", "assets/setup/music.wav",
+    "assets/setup/boxart.tga", "assets/setup/music.wav", "assets/cheats/SLUS-00863.cht",
 )
 
 

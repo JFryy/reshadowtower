@@ -580,27 +580,67 @@ static void drawControlsPage(const PageContext& ui, launcher::Bindings& bindings
     ImGui::EndDisabled();
 }
 
-static void drawCheatsPage(const PageContext& ui, launcher::Cheats& cheats, SetupForm& form, SDL_Window* window) {
+// The value a ticked cheat writes: a list of named options or a number in a range.
+static void drawCheatChoice(const PageContext& ui, launcher::CheatEntry& entry) {
+    if (entry.choiceKind == SHADOWTOWER_CHEAT_CHOICE_NONE) return;
+    ImGui::SetNextItemWidth(180 * ui.uiScale);
+    if (entry.choiceKind == SHADOWTOWER_CHEAT_CHOICE_RANGE) {
+        int value = static_cast<int>(entry.choice);
+        const int low = static_cast<int>(std::min<uint32_t>(entry.rangeMin, INT32_MAX));
+        const int high = static_cast<int>(std::min<uint32_t>(entry.rangeMax, INT32_MAX));
+        // Only in-range values are kept, so typing a number is not cut short; others revert when the field is left.
+        if (ImGui::InputInt("##value", &value) && value >= low && value <= high &&
+            static_cast<uint32_t>(value) != entry.choice) {
+            entry.choice = static_cast<uint32_t>(value);
+            ui.dirty = true;
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("%d to %d", low, high);
+        return;
+    }
+    const char* current = "";
+    for (const auto& option : entry.options)
+        if (option.value == entry.choice) current = option.name.c_str();
+    if (ImGui::BeginCombo("##value", current)) {
+        for (size_t i = 0; i < entry.options.size(); ++i) {
+            ImGui::PushID(static_cast<int>(i));
+            const auto& option = entry.options[i];
+            if (ImGui::Selectable(option.name.c_str(), option.value == entry.choice)) {
+                entry.choice = option.value;
+                ui.dirty = true;
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+    }
+}
+
+static void drawCheatsPage(const PageContext& ui, launcher::Cheats& cheats, SetupForm& form, SDL_Window* window,
+                           const std::filesystem::path& workspace, std::string& message) {
     ImGui::TextUnformatted("Cheats");
-    hint("Import a DuckStation cheat file (.cht) for Shadow Tower (USA), such as SLUS-00863.cht from "
-         "DuckStation's cheat database, then tick the cheats to use. Ticked cheats apply every frame during gameplay.");
+    hint("Every published GameShark code for Shadow Tower (USA) is built in. Tick the ones to use; they apply "
+         "every frame during gameplay. You can also import your own DuckStation cheat file (.cht).");
     hint("Values a cheat holds, such as maximum stats, are written into your saves.");
     ImGui::Spacing();
     ImGui::BeginDisabled(!ui.settingsLoaded);
-    if (ImGui::Button(cheats.text.empty() ? "Import cheat file" : "Replace cheat file")) {
+    if (ImGui::Button("Import cheat file")) {
         ++form.dialogs;
         static const SDL_DialogFileFilter filters[] = {{"Cheat files", "cht"}};
         SDL_ShowOpenFileDialog(browseCallback, &form.cheatBrowse, window, filters, 1, nullptr, false);
     }
-    if (!cheats.text.empty()) {
+    if (cheats.imported) {
         ImGui::SameLine();
-        if (ImGui::Button("Remove cheat file")) {
-            cheats = {};
-            ui.dirty = true;
+        if (ImGui::Button("Use built-in cheats")) {
+            try {
+                cheats = launcher::bundledCheats(workspace);
+                ui.dirty = true;
+            } catch (const std::exception& error) {
+                message = error.what();
+            }
         }
     }
     if (cheats.entries.empty()) {
-        hint("No cheat file imported. The game runs unchanged.");
+        hint("No cheats are available. Import a cheat file to add some.");
         ImGui::EndDisabled();
         return;
     }
@@ -613,9 +653,20 @@ static void drawCheatsPage(const PageContext& ui, launcher::Cheats& cheats, Setu
         ImGui::TableSetupColumn("Cheat", ImGuiTableColumnFlags_WidthStretch, 1.0f);
         ImGui::TableSetupColumn("Notes", ImGuiTableColumnFlags_WidthStretch, 1.4f);
         ImGui::TableHeadersRow();
+        std::string group;
         for (size_t i = 0; i < cheats.entries.size(); ++i) {
             auto& entry = cheats.entries[i];
             const bool usable = entry.unsupported.empty();
+            // A backslash in the name groups cheats under a heading, as in DuckStation.
+            const auto split = entry.name.rfind('\\');
+            const std::string entryGroup = split == std::string::npos ? std::string() : entry.name.substr(0, split);
+            if (entryGroup != group && !entryGroup.empty()) {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::Spacing();
+                ImGui::TextUnformatted(entryGroup.c_str());
+            }
+            group = entryGroup;
             ImGui::PushID(static_cast<int>(i));
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
@@ -626,7 +677,8 @@ static void drawCheatsPage(const PageContext& ui, launcher::Cheats& cheats, Setu
                 ui.dirty = true;
             }
             ImGui::SameLine();
-            ImGui::TextWrapped("%s", entry.name.c_str());
+            ImGui::TextWrapped("%s", split == std::string::npos ? entry.name.c_str() : entry.name.c_str() + split + 1);
+            if (on) drawCheatChoice(ui, entry);
             ImGui::EndDisabled();
             ImGui::TableNextColumn();
             const std::string& note = usable ? entry.description : entry.unsupported;
@@ -885,7 +937,7 @@ int main(int argc, char** argv) {
             case 1: drawGraphicsPage(ui); break;
             case 2: drawAudioPage(ui); break;
             case 3: drawControlsPage(ui, bindings, keyboard, capture); break;
-            case 4: drawCheatsPage(ui, cheats, form, window); break;
+            case 4: drawCheatsPage(ui, cheats, form, window, workspacePath, message); break;
             default:
                 if (auto args = drawSetupPage(ui, form, window)) start("setup", std::move(*args));
                 break;
