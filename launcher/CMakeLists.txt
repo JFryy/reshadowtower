@@ -27,6 +27,7 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/imgui-source-dir.txt"
 add_executable(
   shadowtower-launcher
   main.cpp
+  ../src/cheats.c
   ${PSXRECOMP_ROOT}/runtime/src/psx_sha256.c
   ${imgui_SOURCE_DIR}/imgui.cpp
   ${imgui_SOURCE_DIR}/imgui_draw.cpp
@@ -69,6 +70,7 @@ option(SHADOWTOWER_WARNINGS_AS_ERRORS
 if(SHADOWTOWER_WARNINGS_AS_ERRORS)
   set_source_files_properties(
     main.cpp model_tests.cpp bindings_tests.cpp keyboard_tests.cpp
+    cheats_tests.cpp
     PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Werror")
 endif()
 include(CTest)
@@ -90,4 +92,9 @@ if(BUILD_TESTING)
   target_include_directories(launcher-keyboard-tests
                              PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
   add_test(NAME launcher-keyboard COMMAND launcher-keyboard-tests)
+  add_executable(launcher-cheats-tests cheats_tests.cpp ../src/cheats.c)
+  target_compile_features(launcher-cheats-tests PRIVATE cxx_std_17)
+  target_include_directories(launcher-cheats-tests
+                             PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+  add_test(NAME launcher-cheats COMMAND launcher-cheats-tests)
 endif()

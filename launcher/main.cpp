@@ -18,11 +18,14 @@
 #include "artwork.hpp"
 #include "bindings.hpp"
 #include "keyboard.hpp"
+#include "cheats.hpp"
 #include <filesystem>
+#include <utility>
 
 using launcher::Settings;
 struct Result { int code = -1; std::string text; };
-static Result run(const std::vector<std::string>& parts, const std::string& workspace, const Settings* settings = nullptr) {
+static Result run(const std::vector<std::string>& parts, const std::string& workspace, const Settings* settings = nullptr,
+                  const std::string& cheatsFile = {}) {
     std::vector<const char*> args;
     for (const auto& part : parts) args.push_back(part.c_str());
     args.push_back(nullptr);
@@ -44,7 +47,7 @@ static Result run(const std::vector<std::string>& parts, const std::string& work
             SDL_CloseIO(log);
             return {-1, "Cannot prepare game environment: " + error};
         }
-        for (const auto& entry : launcher::gameEnvironment(*settings)) {
+        for (const auto& entry : launcher::gameEnvironment(*settings, cheatsFile)) {
             if (!SDL_SetEnvironmentVariable(env, entry.first.c_str(), entry.second.c_str(), true)) {
                 const std::string error = SDL_GetError();
                 SDL_DestroyEnvironment(env);
@@ -94,7 +97,7 @@ public:
     }
     // The worker uses copies of settings and bindings taken now, never the live UI state.
     void start(const std::string& action, const Settings& settings, const launcher::Bindings& bindings,
-               const launcher::Keyboard& keyboard, std::vector<std::string> args = {}) {
+               const launcher::Keyboard& keyboard, const launcher::Cheats& cheats, std::vector<std::string> args = {}) {
         if (worker_.joinable()) worker_.join();
         {
             std::lock_guard<std::mutex> lock(mutex_);
@@ -102,9 +105,9 @@ public:
             completed_ = false;
             action_ = action;
         }
-        worker_ = std::thread([this, action, args = std::move(args), settings, bindings, keyboard] {
+        worker_ = std::thread([this, action, args = std::move(args), settings, bindings, keyboard, cheats] {
             Result result;
-            try { result = perform(action, args, settings, bindings, keyboard); }
+            try { result = perform(action, args, settings, bindings, keyboard, cheats); }
             catch (const std::exception& e) { result = {-1, e.what()}; }
             std::lock_guard<std::mutex> lock(mutex_);
             result_ = std::move(result);
@@ -122,7 +125,8 @@ public:
 
 private:
     Result perform(const std::string& action, const std::vector<std::string>& args, const Settings& settings,
-                   const launcher::Bindings& bindings, const launcher::Keyboard& keyboard) const {
+                   const launcher::Bindings& bindings, const launcher::Keyboard& keyboard,
+                   const launcher::Cheats& cheats) const {
         if (action == "setup") {
             std::vector<std::string> command{python_, backend_, "--workspace", workspace_};
             command.insert(command.end(), args.begin(), args.end());
@@ -135,12 +139,15 @@ private:
             launcher::save(workspacePath_, settings);
             launcher::saveBindings(workspacePath_, bindings);
             launcher::saveKeyboard(workspacePath_, keyboard);
+            launcher::saveCheats(workspacePath_, cheats);
             return run({launcher::executable(workspacePath_).u8string(), "--no-launcher", "--game",
-                        (workspacePath_ / "game.toml").u8string()}, workspace_, &settings);
+                        (workspacePath_ / "game.toml").u8string()}, workspace_, &settings,
+                       launcher::anyCheatEnabled(cheats) ? launcher::activeCheatsPath : "");
         }
         launcher::save(workspacePath_, settings);
         launcher::saveBindings(workspacePath_, bindings);
         launcher::saveKeyboard(workspacePath_, keyboard);
+        launcher::saveCheats(workspacePath_, cheats);
         return {0, "Settings saved"};
     }
 
@@ -193,15 +200,25 @@ static void browseCallback(void* userdata, const char* const* files, int) {
     result->pending = true;
 }
 
-// Disc and BIOS paths for setup, filled by typing or by asynchronous file dialogs.
+// Disc and BIOS paths for setup, filled by typing or by asynchronous file dialogs,
+// and the cheat file chosen for import.
 struct SetupForm {
     std::array<char, 4096> disc{}, bios{};
-    BrowseResult discBrowse, biosBrowse;
+    BrowseResult discBrowse, biosBrowse, cheatBrowse;
     int dialogs = 0;
 
     void applyBrowseResults(std::string& message) {
         apply(discBrowse, disc, message);
         apply(biosBrowse, bios, message);
+    }
+    // The cheat file the player chose, returned once; empty otherwise.
+    std::string takeCheatFile(std::string& message) {
+        std::lock_guard<std::mutex> lock(cheatBrowse.mutex);
+        if (!cheatBrowse.pending) return {};
+        if (!cheatBrowse.error.empty()) message = std::exchange(cheatBrowse.error, {});
+        cheatBrowse.pending = false;
+        --dialogs;
+        return std::exchange(cheatBrowse.selected, {});
     }
 
 private:
@@ -563,6 +580,64 @@ static void drawControlsPage(const PageContext& ui, launcher::Bindings& bindings
     ImGui::EndDisabled();
 }
 
+static void drawCheatsPage(const PageContext& ui, launcher::Cheats& cheats, SetupForm& form, SDL_Window* window) {
+    ImGui::TextUnformatted("Cheats");
+    hint("Import a DuckStation cheat file (.cht) for Shadow Tower (USA), such as SLUS-00863.cht from "
+         "DuckStation's cheat database, then tick the cheats to use. Ticked cheats apply every frame during gameplay.");
+    hint("Values a cheat holds, such as maximum stats, are written into your saves.");
+    ImGui::Spacing();
+    ImGui::BeginDisabled(!ui.settingsLoaded);
+    if (ImGui::Button(cheats.text.empty() ? "Import cheat file" : "Replace cheat file")) {
+        ++form.dialogs;
+        static const SDL_DialogFileFilter filters[] = {{"Cheat files", "cht"}};
+        SDL_ShowOpenFileDialog(browseCallback, &form.cheatBrowse, window, filters, 1, nullptr, false);
+    }
+    if (!cheats.text.empty()) {
+        ImGui::SameLine();
+        if (ImGui::Button("Remove cheat file")) {
+            cheats = {};
+            ui.dirty = true;
+        }
+    }
+    if (cheats.entries.empty()) {
+        hint("No cheat file imported. The game runs unchanged.");
+        ImGui::EndDisabled();
+        return;
+    }
+    size_t supported = 0;
+    for (const auto& entry : cheats.entries) supported += entry.unsupported.empty();
+    const std::string summary = std::to_string(supported) + " of " + std::to_string(cheats.entries.size()) +
+                                " cheats can be used. The others are listed with the reason they cannot.";
+    hint(summary.c_str());
+    if (ImGui::BeginTable("Cheats", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH)) {
+        ImGui::TableSetupColumn("Cheat", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableSetupColumn("Notes", ImGuiTableColumnFlags_WidthStretch, 1.4f);
+        ImGui::TableHeadersRow();
+        for (size_t i = 0; i < cheats.entries.size(); ++i) {
+            auto& entry = cheats.entries[i];
+            const bool usable = entry.unsupported.empty();
+            ImGui::PushID(static_cast<int>(i));
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::BeginDisabled(!usable);
+            bool on = usable && entry.enabled;
+            if (ImGui::Checkbox("##on", &on)) {
+                entry.enabled = on;
+                ui.dirty = true;
+            }
+            ImGui::SameLine();
+            ImGui::TextWrapped("%s", entry.name.c_str());
+            ImGui::EndDisabled();
+            ImGui::TableNextColumn();
+            const std::string& note = usable ? entry.description : entry.unsupported;
+            if (!note.empty()) hint(note.c_str());
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+    ImGui::EndDisabled();
+}
+
 // Returns the backend arguments when the player starts setup.
 static std::optional<std::vector<std::string>> drawSetupPage(const PageContext& ui, SetupForm& form, SDL_Window* window) {
     ImGui::TextUnformatted("Disc setup");
@@ -603,8 +678,8 @@ static std::optional<std::vector<std::string>> drawSetupPage(const PageContext& 
 
 static void drawNavigation(int& page, bool ready, bool dirty, float uiScale, float footerHeight) {
     ImGui::BeginChild("Navigation", ImVec2(150 * uiScale, -footerHeight));
-    const char* pages[] = {"Play", "Graphics", "Audio", "Controls", "Disc setup"};
-    for (int i = 0; i < 5; ++i) {
+    const char* pages[] = {"Play", "Graphics", "Audio", "Controls", "Cheats", "Disc setup"};
+    for (int i = 0; i < 6; ++i) {
         if (ImGui::Selectable(pages[i], page == i, 0, ImVec2(0, 38 * uiScale))) page = i;
     }
     ImGui::Spacing();
@@ -694,6 +769,7 @@ int main(int argc, char** argv) {
     Settings settings;
     launcher::Bindings bindings;
     launcher::Keyboard keyboard = launcher::defaultKeyboard();
+    launcher::Cheats cheats;
     KeyCapture capture;
     std::string message;
     bool settingsLoaded = true;
@@ -709,8 +785,14 @@ int main(int argc, char** argv) {
         if (!message.empty()) message += "\n";
         message += "Cannot load preferences. Correct the reported file and restart.\n" + std::string(e.what());
     }
+    // A damaged cheat file must not block play; the Cheats page can replace or remove it.
+    try { cheats = launcher::loadCheats(workspacePath); }
+    catch (const std::exception& e) {
+        if (!message.empty()) message += "\n";
+        message += "Cannot load cheats; none will apply. " + std::string(e.what());
+    }
     bool ready = launcher::ready(workspacePath), running = true;
-    int page = ready ? 0 : 4;
+    int page = ready ? 0 : 5;
     bool dirty = false, confirmClose = false, closeAfterSave = false;
     SetupForm form;
     Artwork artwork;
@@ -725,7 +807,7 @@ int main(int argc, char** argv) {
         SetupProgress progress{workspacePath / "launcher-process.log", 0, 0, {}};
         const auto start = [&](const std::string& action, std::vector<std::string> args = {}) {
             if (action == "setup") progress.begin();
-            runner.start(action, settings, bindings, keyboard, std::move(args));
+            runner.start(action, settings, bindings, keyboard, cheats, std::move(args));
         };
         while (running) {
             SDL_Event event;
@@ -769,6 +851,15 @@ int main(int argc, char** argv) {
             const bool busy = runner.busy();
             const std::string action = runner.action();
             form.applyBrowseResults(message);
+            if (const auto file = form.takeCheatFile(message); !file.empty()) {
+                try {
+                    cheats = launcher::importCheats(std::filesystem::u8path(file));
+                    dirty = true;
+                    message = "Imported " + std::to_string(cheats.entries.size()) + " cheats. Tick the ones to use.";
+                } catch (const std::exception& error) {
+                    message = error.what();
+                }
+            }
             if (busy && action == "setup") progress.poll();
 
             ImGui_ImplOpenGL3_NewFrame();
@@ -794,6 +885,7 @@ int main(int argc, char** argv) {
             case 1: drawGraphicsPage(ui); break;
             case 2: drawAudioPage(ui); break;
             case 3: drawControlsPage(ui, bindings, keyboard, capture); break;
+            case 4: drawCheatsPage(ui, cheats, form, window); break;
             default:
                 if (auto args = drawSetupPage(ui, form, window)) start("setup", std::move(*args));
                 break;

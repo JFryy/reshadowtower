@@ -161,7 +161,9 @@ inline std::string invalidSetting(const Settings& s) {
     return {};
 }
 // Translate launcher preferences into overrides consumed by the game runtime.
-inline std::array<std::pair<std::string, std::string>, 17> gameEnvironment(const Settings& s) {
+// cheatsFile is the .cht file of enabled cheats, or empty for none.
+inline std::array<std::pair<std::string, std::string>, 18> gameEnvironment(const Settings& s,
+                                                                           const std::string& cheatsFile = {}) {
     std::string postFx = "0";
     if (s.postFx.enabled) {
         std::ostringstream out;
@@ -189,7 +191,8 @@ inline std::array<std::pair<std::string, std::string>, 17> gameEnvironment(const
              {"SHADOWTOWER_FRAME_UNLOCK", s.frameUnlock ? "1" : "0"},
              {"SHADOWTOWER_TARGET_FPS", std::to_string(s.targetFps)},
              {"SHADOWTOWER_SMOOTH_CAMERA", s.smoothCamera ? "1" : "0"},
-             {"SHADOWTOWER_SMOOTH_OBJECTS", s.smoothObjects ? "1" : "0"}}};
+             {"SHADOWTOWER_SMOOTH_OBJECTS", s.smoothObjects ? "1" : "0"},
+             {"SHADOWTOWER_CHEATS_FILE", cheatsFile}}};
 }
 // Presets alter only graphics quality; custom values and display preferences survive.
 enum class GraphicsPreset { performance, balanced, quality, custom };

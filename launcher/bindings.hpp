@@ -77,14 +77,14 @@ inline std::vector<std::string> lines(const fs::path& file) {
     return result;
 }
 // Replace the file through a temporary so a failed write never leaves it truncated.
-inline void writeLines(const fs::path& file, const std::vector<std::string>& lines) {
+inline void writeText(const fs::path& file, const std::string& text) {
     fs::create_directories(file.parent_path());
     auto temporary = file;
     temporary += ".tmp";
     try {
         std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
         out.exceptions(std::ios::badbit | std::ios::failbit);
-        for (const auto& line : lines) out << line << '\n';
+        out << text;
         out.close();
 #ifdef _WIN32
         if (!MoveFileExW(temporary.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
@@ -97,6 +97,11 @@ inline void writeLines(const fs::path& file, const std::vector<std::string>& lin
         fs::remove(temporary, ignored);
         throw;
     }
+}
+inline void writeLines(const fs::path& file, const std::vector<std::string>& lines) {
+    std::string text;
+    for (const auto& line : lines) text += line + '\n';
+    writeText(file, text);
 }
 }
 inline Bindings loadBindings(const fs::path& workspace) {
