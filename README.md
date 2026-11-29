@@ -9,13 +9,25 @@
 
 <img src="docs/images/shadow-tower-cover.png" alt="Shadow Tower USA PlayStation cover art" width="320">
 
-An experimental Shadow Tower recompilation for Linux and Windows x64, with mouse
-and right-stick look, WASD, upscaled rendering, and sharper texture filtering.
-Watch the [gameplay demo](https://www.reddit.com/r/shadowtower/comments/1wkzy54/shadow_tower_native_psx_recomp_demo/).
+Complete Shadow Tower recompilation for Linux and Windows x64. Plays the game end-to-end with many QoL improvements including native PC controls and analog stick FPS viewing + remapping support.
+Watch the [gameplay demo](https://www.reddit.com/r/shadowtower/comments/1wkzy54/shadow_tower_native_psx_recomp_demo/). Works on Windows, Linux, and macOS.
 
 You need your own **Shadow Tower (USA), SLUS-00863** BIN/CUE dump. A dump with the
-[UNDUB v1.0 patch](https://archive.org/details/shadow_tower_undub_patch) also works.
+[UNDUB v1.0 patch](https://archive.org/details/shadow_tower_undub_patch) also works. Submit requests for additional release support if desired.
 No BIOS needed.
+
+## Features
+
+- Full mouse and keyboard support, controller right analog support (completely remappable)
+- Widescreen support up to 21:9 aspect ratio
+- FoV slider and true widescreen support
+- Up to 8x native resolution scale
+- World texture filtering and geometry correction
+- Low-latency input, unlocked FPS
+- Fog, per-pixel lighting, ambient occlusion
+- FXAA, adaptive sharpening
+- Color grading, plus CRT, film grain, and dithering filters
+- Full cheat support bundled in the launcher interface
 
 ## Install
 
@@ -26,9 +38,9 @@ Download the Linux AppImage or Windows installer from the
 - **Windows:** run the `*-setup.exe` installer, then open ReShadowTower from the Start menu.
 
 On first launch, select your disc dump. The game is then built locally with the
-bundled tools. Keep the disc files where they are. OpenGL 3.3 is required.
+bundled tools. Have fun!
 
-## Build from source
+## Build from source and local development
 
 Requires Git, Python 3.11+, CMake 3.20+, Ninja, pkg-config, GCC/G++ with C++20,
 and OpenGL development libraries. SDL3 3.4+ is used if installed, otherwise downloaded.
@@ -63,31 +75,6 @@ cd reshadowtower
 
 The first build fetches the pinned framework sources, so it needs internet access.
 
-## Controls
-
-| Action | Input |
-| --- | --- |
-| Move | W / S |
-| Strafe | A / D |
-| Look | Mouse or right stick |
-| Attack | Left click or F |
-| Shield | Hold right click or Z |
-| Interact / confirm | E or X |
-| Inventory / back | C |
-| Main menu / equipment | Tab |
-| Menu navigation | WASD or arrows |
-| Pause | Enter |
-| Release mouse / cancel | Escape |
-| Fullscreen | Alt+Enter |
-| Save states | F7 |
-
-Click during gameplay to capture the mouse. The first click won't attack.
-Use E or X to confirm menus, not Enter. Equip a shield before using it.
-Controllers use the original digital-pad controls, plus right-stick look.
-
-Sensitivity is set in the launcher. For source builds, use
-`SHADOWTOWER_MOUSE_SENSITIVITY=0.75 ./scripts/run.sh`.
-
 ## Saves
 
 Save at the game's headstones. Memory cards (`card1.mcd`, `card2.mcd`) are in:
@@ -99,11 +86,6 @@ Save at the game's headstones. Memory cards (`card1.mcd`, `card2.mcd`) are in:
 Back up saves with the game closed, and don't run two copies at once. Save states
 (F7, then S to save, L to load) may break between builds, so keep normal saves too.
 
-## Update
-
-Back up your saves, then install the new release. Source builds:
-`git pull --ff-only && ./scripts/build.sh`.
-
 ## Problems and contributing
 
 Open an issue with your OS, GPU, `git rev-parse --short HEAD`, and the first error.
@@ -112,10 +94,7 @@ dumps, generated code, or saves.
 
 ## License and credits
 
-This unofficial FromSoftware fan project uses:
+This project uses:
 
-- [PSXRecomp](https://github.com/mstan/psxrecomp), under its
-  [PolyForm Noncommercial license](https://github.com/mstan/psxrecomp/blob/ed55299be34710a90fc080484a83e8634bd41fa9/LICENSE).
-  Its noncommercial restrictions still apply to the framework and combined runtime.
-- [OpenBIOS](https://github.com/mstan/psxrecomp/blob/ed55299be34710a90fc080484a83e8634bd41fa9/bios/OpenBIOS.LICENSE),
-  under MIT and its accompanying third-party notices.
+* [PSXRecomp](https://github.com/mstan/psxrecomp)
+* [OpenBIOS](https://github.com/mstan/psxrecomp/blob/ed55299be34710a90fc080484a83e8634bd41fa9/bios/OpenBIOS.LICENSE)
