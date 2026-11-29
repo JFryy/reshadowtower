@@ -14,8 +14,8 @@ class CheatsTest(unittest.TestCase):
             subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "src"),
                             str(ROOT / "tests/cheats_test.c"), str(ROOT / "src/cheats.c"), "-o", str(executable)],
                            check=True)
-            result = subprocess.run([str(executable)], capture_output=True, text=True, check=False,
-                                    env=os.environ)
+            result = subprocess.run([str(executable), str(ROOT / "assets/cheats/SLUS-00863.cht")],
+                                    capture_output=True, text=True, check=False, env=os.environ)
             self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_vblank_applies_cheats(self):

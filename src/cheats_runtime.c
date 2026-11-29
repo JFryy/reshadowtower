@@ -15,8 +15,36 @@ void shadowtower_cheats_vblank(void);
 
 static ShadowTowerCheatList cheats;
 static const ShadowTowerCodeWord gameplay[] = {SHADOWTOWER_GAMEPLAY_WORDS};
-static const ShadowTowerCheatMemory memory = {psx_mod_read_byte, psx_mod_read_half, psx_mod_write_byte,
-                                              psx_mod_write_half};
+
+/* Compiled guest code: ST.EXE and the overlays loaded at 0x801EB000. */
+static int is_code(uint32_t address) {
+    return (address >= 0x80010000u && address < 0x80088800u) || (address >= 0x801EB000u && address < 0x801EFD60u);
+}
+
+/* A cheat that changes code goes through the code-word path, so the runtime
+ * stops running the compiled function and interprets the patched one. */
+static void write_code(uint32_t address, uint32_t value, uint32_t mask) {
+    const uint32_t word_address = address & ~3u;
+    const uint32_t shift = (address & 3u) * 8u;
+    const uint32_t word = psx_mod_read_word(word_address);
+    psx_mod_write_code_word(word_address, (word & ~(mask << shift)) | ((value & mask) << shift));
+}
+
+/* Writes only what differs: rewriting a held value every VBlank would make the
+ * runtime recheck a patched function's code each time. */
+static void write_byte(uint32_t address, uint8_t value) {
+    if (psx_mod_read_byte(address) == value) return;
+    if (is_code(address)) write_code(address, value, 0xFFu);
+    else psx_mod_write_byte(address, value);
+}
+
+static void write_half(uint32_t address, uint16_t value) {
+    if (psx_mod_read_half(address) == value) return;
+    if (is_code(address)) write_code(address, value, 0xFFFFu);
+    else psx_mod_write_half(address, value);
+}
+
+static const ShadowTowerCheatMemory memory = {psx_mod_read_byte, psx_mod_read_half, write_byte, write_half};
 
 static char *read_file(const char *path, size_t *length) {
     FILE *file = fopen(path, "rb");

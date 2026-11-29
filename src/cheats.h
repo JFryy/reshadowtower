@@ -10,13 +10,33 @@ extern "C" {
 #define SHADOWTOWER_CHEAT_NAME_MAX 128
 #define SHADOWTOWER_CHEAT_DESCRIPTION_MAX 512
 #define SHADOWTOWER_CHEAT_CODES_MAX 64
+#define SHADOWTOWER_CHEAT_OPTIONS_MAX 64
+#define SHADOWTOWER_CHEAT_OPTION_NAME_MAX 64
 
-/* One GameShark line: an opcode (the top address byte), a RAM address and a value. */
+/* One GameShark code: an opcode (the top address byte), a RAM address and a
+ * value. A 50 serial repeater folds into the write after it: repeat writes,
+ * each step bytes and increment higher than the last. */
 typedef struct ShadowTowerCheatCode {
     uint32_t address;
     uint16_t value;
+    uint16_t increment;
+    uint16_t choice_mask; /* value bits taken from the chosen value, from '?' digits */
+    uint8_t choice_shift;
     uint8_t opcode;
+    uint8_t repeat; /* 0 for a single write */
+    uint8_t step;
 } ShadowTowerCheatCode;
+
+typedef struct ShadowTowerCheatOption {
+    char name[SHADOWTOWER_CHEAT_OPTION_NAME_MAX];
+    uint32_t value;
+} ShadowTowerCheatOption;
+
+typedef enum ShadowTowerCheatChoice {
+    SHADOWTOWER_CHEAT_CHOICE_NONE,
+    SHADOWTOWER_CHEAT_CHOICE_LIST,  /* Option = Name:Value lines */
+    SHADOWTOWER_CHEAT_CHOICE_RANGE, /* OptionRange = min:max */
+} ShadowTowerCheatChoice;
 
 typedef struct ShadowTowerCheat {
     char name[SHADOWTOWER_CHEAT_NAME_MAX];
@@ -27,6 +47,13 @@ typedef struct ShadowTowerCheat {
     size_t begin, end;
     size_t code_count;
     ShadowTowerCheatCode codes[SHADOWTOWER_CHEAT_CODES_MAX];
+    ShadowTowerCheatChoice choice_kind;
+    uint32_t range_min, range_max;
+    size_t option_count;
+    ShadowTowerCheatOption options[SHADOWTOWER_CHEAT_OPTIONS_MAX];
+    /* The value the codes use: a "Value = N" line when it is one of the
+     * choices, otherwise the first option or the range minimum. */
+    uint32_t choice;
 } ShadowTowerCheat;
 
 typedef struct ShadowTowerCheatList {
@@ -49,8 +76,11 @@ int shadowtower_cheats_parse(const char *text, size_t length, ShadowTowerCheatLi
 
 void shadowtower_cheats_free(ShadowTowerCheatList *list);
 
-/* Apply one supported cheat's codes once. Conditionals (D0-D3, E0-E3) run the
- * next line only when they hold. */
+/* Whether value is one the cheat offers: an option's value or within its range. */
+int shadowtower_cheat_choice_valid(const ShadowTowerCheat *cheat, uint32_t value);
+
+/* Apply one supported cheat's codes once, with its chosen value. Conditionals
+ * (D0-D3, E0-E3) run the next code only when they hold. */
 void shadowtower_cheat_apply(const ShadowTowerCheat *cheat, const ShadowTowerCheatMemory *memory);
 
 #ifdef __cplusplus
